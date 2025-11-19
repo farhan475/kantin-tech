@@ -110,6 +110,20 @@
                                 <button class="w-10 h-10 bg-brand-green text-white rounded-full flex items-center justify-center hover:bg-brand-orange transition shadow-lg">
                                     +
                                 </button>
+                                <form action="{{ route('checkout') }}" method="POST" class="mt-4">
+           @csrf
+           <!-- ID Produk Es Jeruk (Sesuaikan dengan database) -->
+           <input type="hidden" name="product_id" value="2"> 
+           <input type="hidden" name="quantity" value="1">
+           
+           <!-- Input Nama (Wajib sesuai spek "Beli tanpa Login") -->
+           <input type="text" name="customer_name" placeholder="Nama Kamu..." required 
+                  class="w-full border border-gray-300 rounded-lg px-3 py-2 mb-3 text-sm focus:ring-2 focus:ring-orange-400 outline-none">
+
+           <button type="submit" class="w-full bg-brand-green text-white font-bold py-2 rounded-lg hover:bg-brand-orange transition">
+               Beli Sekarang
+           </button>
+       </form>
                             </div>
                         </div>
                     </div>
