@@ -42,7 +42,7 @@ class ProductController extends Controller
 
         if ($jumlahProduk >= 2) {
             return redirect()->route('products.index')
-                ->with('error', 'Gagal! Maksimal menu hanya boleh 2 (Aturan Project).');
+                ->with('error', 'Gagal! Maksimal menu hanya boleh 2 (Aturan Saya).');
         }
 
         // 2. Validasi Input
@@ -90,18 +90,19 @@ class ProductController extends Controller
     {
         $product = Product::findOrFail($id);
 
-        // Hapus File Gambar dari folder public/img jika ada
+        // --- TAMBAHAN: CEK RIWAYAT TRANSAKSI ---
+        // Jika produk ini sudah pernah dibeli (ada di order_items), tolak penghapusan
+
+        // ---------------------------------------
+
+        // Hapus File Gambar
         if ($product->image && File::exists(public_path('img/' . $product->image))) {
             File::delete(public_path('img/' . $product->image));
         }
 
-        // Catat nama produk sebelum dihapus untuk log
         $productName = $product->name;
-
-        // Hapus dari database
         $product->delete();
 
-        // CATAT LOG AKTIVITAS
         ActivityLog::create([
             'user_id' => Auth::id(),
             'action' => 'HAPUS MENU',

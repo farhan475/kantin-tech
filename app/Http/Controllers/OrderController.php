@@ -13,14 +13,12 @@ class OrderController extends Controller
 {
     public function __construct()
     {
-        // Konfigurasi Midtrans
         Config::$serverKey = env('MIDTRANS_SERVER_KEY');
         Config::$isProduction = env('MIDTRANS_IS_PRODUCTION');
         Config::$isSanitized = true;
         Config::$is3ds = true;
     }
 
-    // 1. PROSES CHECKOUT (Dipanggil saat klik Beli)
     public function checkout(Request $request)
     {
         $request->validate([
@@ -29,18 +27,24 @@ class OrderController extends Controller
             'product_id' => 'required|exists:products,id',
         ]);
 
-        // Ambil Data Produk
         $product = Product::find($request->product_id);
+
+        // Hitung Total
         $totalPrice = $product->price * $request->quantity;
 
-        // Simpan ke Database (Status: Unpaid)
+        // --- PENCEGAHAN ERROR MIDTRANS ---
+        // 1. Pastikan harga tidak di bawah 1000 (Aturan Sandbox)
+        if ($totalPrice < 1000) {
+            return back()->with('error', 'Total pembayaran minimal Rp 1.000 agar bisa diproses Midtrans.');
+        }
+
+        // 2. Buat Order di Database
         $order = Order::create([
             'customer_name' => $request->customer_name,
             'total_price' => $totalPrice,
             'status' => 'unpaid',
         ]);
 
-        // Simpan Detail Item
         OrderItem::create([
             'order_id' => $order->id,
             'product_id' => $product->id,
@@ -48,44 +52,35 @@ class OrderController extends Controller
             'price_at_purchase' => $product->price,
         ]);
 
-        // Siapkan Parameter Midtrans
+        // 3. SETTING PARAMETER MIDTRANS (YANG DIPERBAIKI)
         $params = [
             'transaction_details' => [
                 'order_id' => $order->id,
+                // Wajib di-cast ke (int) agar tidak dianggap string/float
                 'gross_amount' => (int) $totalPrice,
             ],
             'customer_details' => [
                 'first_name' => $request->customer_name,
             ],
-            'item_details' => [
-                [
-                    'id' => $product->id,
-                    'price' => (int) $product->price,
-                    'quantity' => (int) $request->quantity,
-                    'name' => substr($product->name, 0, 50), // Max 50 chars
-                ]
-            ]
+            // SEMENTARA KITA HAPUS 'item_details' AGAR TIDAK ERROR PERHITUNGAN
         ];
 
         try {
-            // Minta Snap Token dari Midtrans
             $snapToken = Snap::getSnapToken($params);
-            
-            // Simpan Token ke Database (Opsional, buat jaga-jaga)
             $order->update(['snap_token' => $snapToken]);
 
-            // Kirim Token ke View
             return view('checkout-success', compact('snapToken', 'order'));
-
         } catch (\Exception $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->with('error', 'Midtrans Error: ' . $e->getMessage());
         }
     }
 
-    // 2. CALLBACK (Webhooks) - Ditembak oleh Server Midtrans
+    // --- LOGIC CALLBACK (NOTIFIKASI) ---
     public function callback(Request $request)
     {
-        $serverKey = env('MIDTRANS_SERVER_KEY');
+        $serverKey = config('midtrans.server_key') ?? env('MIDTRANS_SERVER_KEY');
+
+        // Ambil data notifikasi
         $hashed = hash("sha512", $request->order_id . $request->status_code . $request->gross_amount . $serverKey);
 
         if ($hashed == $request->signature_key) {
@@ -94,10 +89,21 @@ class OrderController extends Controller
 
             if ($request->transaction_status == 'capture' || $request->transaction_status == 'settlement') {
                 $order->update(['status' => 'paid']);
-            } elseif ($request->transaction_status == 'expire' || $request->transaction_status == 'cancel') {
+            } elseif ($request->transaction_status == 'expire' || $request->transaction_status == 'cancel' || $request->transaction_status == 'deny') {
                 $order->update(['status' => 'cancelled']);
             }
         }
-        return response()->json(['message' => 'Success']);
+        return response()->json(['status' => 'success']);
+    }
+
+    // --- HALAMAN SUKSES / GAGAL (REDIRECT DARI MIDTRANS) ---
+    public function paymentSuccess()
+    {
+        return view('landing')->with('success_payment', 'Pembayaran Berhasil! Silakan ambil pesanan Anda.');
+    }
+
+    public function paymentFailed()
+    {
+        return view('landing')->with('error', 'Pembayaran Gagal atau Dibatalkan.');
     }
 }

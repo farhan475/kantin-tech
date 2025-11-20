@@ -3,7 +3,16 @@
 @section('title', 'Seger & Nikmat - KantinTech')
 
 @section('content')
+@if(session('success_payment'))
+    <script>alert("{{ session('success_payment') }}");</script>
+@endif
 
+<!-- Atau pakai Alert Cantik -->
+@if(isset($success_payment))
+    <div class="bg-green-500 text-white text-center py-4 font-bold fixed top-20 w-full z-50">
+        {{ $success_payment }}
+    </div>
+@endif
     <!-- ================= HERO SECTION (ES JERUK) ================= -->
     <!-- Background Krem sesuai referensi -->
     <section class="pt-32 pb-20 bg-gradient-to-b from-brand-cream to-brand-white relative overflow-hidden">
@@ -62,6 +71,7 @@
     </section>
 
     <!-- ================= MENU SECTION (2 CARD TENGAH) ================= -->
+    <!-- ================= MENU SECTION (DINAMIS) ================= -->
     <section id="menu" class="py-20 bg-brand-white">
         <div class="container mx-auto px-6">
             <div class="text-center mb-12">
@@ -69,71 +79,76 @@
                 <p class="text-gray-500">Kombinasi terbaik untuk istirahatmu.</p>
             </div>
 
-            <!-- Wrapper untuk menengahkan Card -->
-            <div class="max-w-4xl mx-auto">
-                <!-- Grid 2 Kolom -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+            <!-- Wrapper Grid -->
+            <div class="max-w-6xl mx-auto">
+                <!-- Grid Otomatis -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 justify-center">
                     
-                    <!-- CARD 1: RISOLES -->
-                    <div class="bg-white rounded-3xl shadow-xl shadow-gray-200/50 overflow-hidden group border border-brand-cream hover:border-brand-orange transition duration-300">
-                        <div class="relative h-64 overflow-hidden">
-                            <!-- Ganti src dengan lokasi risoles.png -->
-                            <img src="{{ asset('img/risoles.png') }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
-                            <span class="absolute top-4 left-4 bg-brand-cream text-brand-green font-bold px-3 py-1 rounded-full text-sm">
-                                Best Seller
+                    <!-- LOOPING DATA DARI DATABASE -->
+                    @forelse($products as $product)
+                    <div class="bg-white rounded-3xl shadow-xl shadow-gray-200/50 overflow-hidden group border border-brand-cream hover:border-brand-orange transition duration-300 flex flex-col">
+                        
+                        <!-- Gambar Produk -->
+                        <div class="relative h-64 overflow-hidden bg-gray-50 flex items-center justify-center">
+                            @if($product->image)
+                                <img src="{{ asset('img/' . $product->image) }}" 
+                                     class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                            @else
+                                <span class="text-gray-400">Tidak ada gambar</span>
+                            @endif
+
+                            <!-- Label Stok -->
+                            <span class="absolute top-4 left-4 bg-brand-cream text-brand-green font-bold px-3 py-1 rounded-full text-sm shadow">
+                                Stok: {{ $product->stock }}
                             </span>
                         </div>
-                        <div class="p-8 text-center">
-                            <h3 class="text-2xl font-bold text-gray-800 mb-2">Risoles Mayo</h3>
-                            <p class="text-gray-500 mb-4">Kulit renyah dengan isian smoked beef, telur, dan mayonaise lumer.</p>
-                            <div class="flex justify-center items-center gap-4">
-                                <span class="text-2xl font-bold text-brand-orange">Rp 3.000</span>
-                                <button class="w-10 h-10 bg-brand-green text-white rounded-full flex items-center justify-center hover:bg-brand-orange transition shadow-lg">
-                                    +
-                                </button>
+
+                        <!-- Detail Produk -->
+                        <div class="p-6 text-center flex-1 flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-2xl font-bold text-gray-800 mb-2">{{ $product->name }}</h3>
+                                <p class="text-gray-500 mb-4 text-sm line-clamp-2">
+                                    {{ $product->description ?? 'Rasa mantap khas kantin sekolah.' }}
+                                </p>
+                            </div>
+
+                            <!-- Harga & Form Beli -->
+                            <div class="mt-4">
+                                <div class="text-2xl font-bold text-brand-orange mb-4">
+                                    Rp {{ number_format($product->price) }}
+                                </div>
+
+                                <!-- FORM BELI LANGSUNG -->
+                                <form action="{{ route('checkout') }}" method="POST">
+                                    @csrf
+                                    <!-- ID Produk Dinamis dari Database -->
+                                    <input type="hidden" name="product_id" value="{{ $product->id }}">
+                                    <input type="hidden" name="quantity" value="1">
+                                    
+                                    <div class="space-y-3">
+                                        <input type="text" name="customer_name" placeholder="Nama Pemesan..." required 
+                                            class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-brand-orange outline-none text-center bg-gray-50">
+                                        
+                                        <button type="submit" class="w-full bg-brand-green text-white font-bold py-3 rounded-xl hover:bg-brand-orange transition shadow-lg flex justify-center items-center gap-2">
+                                            <span>🛒</span> Pesan Sekarang
+                                        </button>
+                                    </div>
+                                </form>
                             </div>
                         </div>
                     </div>
-
-                    <!-- CARD 2: ES JERUK -->
-                    <div class="bg-white rounded-3xl shadow-xl shadow-gray-200/50 overflow-hidden group border border-brand-cream hover:border-brand-orange transition duration-300">
-                        <div class="relative h-64 overflow-hidden bg-orange-50 flex justify-center items-center">
-                            <!-- Ganti src dengan lokasi es-jeruk.png -->
-                            <!-- Menggunakan object-contain agar gelas terlihat utuh -->
-                            <img src="{{ asset('img/esjeruk.png') }}" class="w-auto h-56 object-contain group-hover:scale-110 transition duration-500 drop-shadow-md">
-                        </div>
-                        <div class="p-8 text-center">
-                            <h3 class="text-2xl font-bold text-gray-800 mb-2">Es Jeruk Peras</h3>
-                            <p class="text-gray-500 mb-4">Jeruk murni pilihan dengan es batu kristal. Segar maksimal!</p>
-                            <div class="flex justify-center items-center gap-4">
-                                <span class="text-2xl font-bold text-brand-orange">Rp 5.000</span>
-                                <button class="w-10 h-10 bg-brand-green text-white rounded-full flex items-center justify-center hover:bg-brand-orange transition shadow-lg">
-                                    +
-                                </button>
-                                <form action="{{ route('checkout') }}" method="POST" class="mt-4">
-           @csrf
-           <!-- ID Produk Es Jeruk (Sesuaikan dengan database) -->
-           <input type="hidden" name="product_id" value="2"> 
-           <input type="hidden" name="quantity" value="1">
-           
-           <!-- Input Nama (Wajib sesuai spek "Beli tanpa Login") -->
-           <input type="text" name="customer_name" placeholder="Nama Kamu..." required 
-                  class="w-full border border-gray-300 rounded-lg px-3 py-2 mb-3 text-sm focus:ring-2 focus:ring-orange-400 outline-none">
-
-           <button type="submit" class="w-full bg-brand-green text-white font-bold py-2 rounded-lg hover:bg-brand-orange transition">
-               Beli Sekarang
-           </button>
-       </form>
-                            </div>
-                        </div>
+                    @empty
+                    <!-- Tampilan Jika Database Kosong -->
+                    <div class="col-span-full text-center py-10">
+                        <p class="text-gray-500 text-lg">Belum ada menu yang tersedia saat ini.</p>
                     </div>
+                    @endforelse
 
                 </div>
             </div>
             
         </div>
     </section>
-
     <!-- ================= PROMO SECTION ================= -->
     <section class="py-20 bg-brand-green text-white">
         <div class="container mx-auto px-6 text-center">

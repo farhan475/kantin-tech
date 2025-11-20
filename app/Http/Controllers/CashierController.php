@@ -33,16 +33,27 @@ class CashierController extends Controller
 
         // Load View khusus PDF
         $pdf = Pdf::loadView('kasir.report_pdf', compact('orders', 'date'));
-        
+
         // Download file
-        return $pdf->download('Laporan-Transaksi-'.$date.'.pdf');
+        return $pdf->download('Laporan-Transaksi-' . $date . '.pdf');
     }
-    
+
     // Fitur Update Status Manual (Opsional jika tidak pakai Midtrans callback)
     public function markAsPaid($id)
     {
         $order = Order::findOrFail($id);
         $order->update(['status' => 'paid']);
         return back()->with('success', 'Status berhasil diubah jadi Lunas.');
+    }
+
+    // Tambahkan function ini di dalam class CashierController
+
+    public function viewReports()
+    {
+        // Ambil SEMUA data transaksi, urutkan dari yang terbaru
+        $allOrders = Order::with('items.product')->latest()->get();
+
+        // Tampilkan halaman laporan
+        return view('kasir.reports', compact('allOrders'));
     }
 }

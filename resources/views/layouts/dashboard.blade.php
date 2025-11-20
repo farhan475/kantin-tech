@@ -28,7 +28,7 @@
         <!-- SIDEBAR -->
         <aside class="w-64 bg-brand-green text-white flex flex-col shadow-xl relative z-20">
             <div class="p-6 flex items-center justify-center border-b border-brand-cream/20">
-                <img src="{{ asset('img/logo.png') }}" class="h-10 bg-white rounded px-2 py-1">
+                <img src="{{ asset('img/logokantin.png') }}" class="h-10 bg-white rounded px-2 py-1">
             </div>
 
             <nav class="flex-1 px-4 py-6 space-y-2">
@@ -43,7 +43,7 @@
                     <a href="{{ route('products.index') }}" class="{{ request()->routeIs('products.*') ? 'bg-brand-orange text-white shadow-lg' : 'text-brand-cream hover:bg-white/10' }} flex items-center px-4 py-3 rounded-xl transition">
                         <span class="mr-3">🍟</span> Kelola Produk
                     </a>
-                    <a href="#" class="text-brand-cream hover:bg-white/10 flex items-center px-4 py-3 rounded-xl transition">
+                    <a href="{{ route('admin.logs') }}" class="text-brand-cream hover:bg-white/10 flex items-center px-4 py-3 rounded-xl transition">
                         <span class="mr-3">📜</span> Log Aktivitas
                     </a>
                 @endif
@@ -53,7 +53,8 @@
                     <a href="{{ route('kasir.dashboard') }}" class="{{ request()->routeIs('kasir.dashboard') ? 'bg-brand-orange text-white shadow-lg' : 'text-brand-cream hover:bg-white/10' }} flex items-center px-4 py-3 rounded-xl transition">
                         <span class="mr-3">📟</span> Kasir / Transaksi
                     </a>
-                    <a href="#" class="text-brand-cream hover:bg-white/10 flex items-center px-4 py-3 rounded-xl transition">
+                    <!-- MENU KASIR -->
+                    <a href="{{ route('kasir.reports') }}" class="{{ request()->routeIs('kasir.reports') ? 'bg-brand-orange text-white shadow-lg' : 'text-brand-cream hover:bg-white/10' }} flex items-center px-4 py-3 rounded-xl transition">
                         <span class="mr-3">📊</span> Laporan
                     </a>
                 @endif

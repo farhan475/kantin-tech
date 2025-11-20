@@ -18,7 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // -----------------------------
         // Matikan CSRF khusus untuk callback Midtrans (Langkah sebelumnya)
         $middleware->validateCsrfTokens(except: [
-            'midtrans/callback' 
+            'midtrans/callback',
+            'midtrans/notifikasi'
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
